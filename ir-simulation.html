@@ -1,0 +1,2775 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CloudSync Solutions - IR Tabletop Simulation</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #0d1117;
+            --bg-secondary: #161b22;
+            --bg-tertiary: #21262d;
+            --border-color: #30363d;
+            --text-primary: #e6edf3;
+            --text-secondary: #8b949e;
+            --accent-primary: #00b4d8;
+            --accent-secondary: #58a6ff;
+            --success: #2ea043;
+            --warning: #f0883e;
+            --danger: #da3633;
+            --info: #79c0ff;
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, var(--bg-secondary) 0%, var(--bg-tertiary) 100%);
+            border-bottom: 2px solid var(--accent-primary);
+            padding: 2rem;
+            text-align: center;
+        }
+
+        .header h1 {
+            color: var(--accent-primary);
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .header p {
+            color: var(--text-secondary);
+            font-size: 1rem;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .tab-navigation {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            border-bottom: 1px solid var(--border-color);
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            padding: 0.75rem 1.5rem;
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 1rem;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s ease;
+        }
+
+        .tab-btn:hover {
+            color: var(--accent-primary);
+        }
+
+        .tab-btn.active {
+            color: var(--accent-primary);
+            border-bottom-color: var(--accent-primary);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .sidebar-plan {
+            position: fixed;
+            right: 0;
+            top: 0;
+            width: 350px;
+            height: 100vh;
+            background: var(--bg-secondary);
+            border-left: 1px solid var(--border-color);
+            overflow-y: auto;
+            padding: 2rem;
+            z-index: 100;
+            transform: translateX(100%);
+            transition: transform 0.3s ease;
+        }
+
+        .sidebar-plan.open {
+            transform: translateX(0);
+        }
+
+        .sidebar-plan h2 {
+            color: var(--accent-primary);
+            margin-bottom: 1.5rem;
+        }
+
+        .sidebar-toggle {
+            position: fixed;
+            right: 20px;
+            bottom: 20px;
+            background: var(--accent-primary);
+            color: var(--bg-primary);
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: bold;
+            z-index: 99;
+            transition: all 0.3s ease;
+        }
+
+        .sidebar-toggle:hover {
+            background: var(--accent-secondary);
+            transform: scale(1.05);
+        }
+
+        .card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 20px rgba(0, 180, 216, 0.2);
+        }
+
+        .card h3 {
+            color: var(--accent-primary);
+            margin-bottom: 1rem;
+        }
+
+        .scenario-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .scenario-card {
+            background: var(--bg-secondary);
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            padding: 1.5rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .scenario-card:hover {
+            border-color: var(--accent-primary);
+            background: var(--bg-tertiary);
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0, 180, 216, 0.3);
+        }
+
+        .scenario-card h3 {
+            color: var(--accent-primary);
+            margin-bottom: 0.5rem;
+        }
+
+        .scenario-label {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+
+        .label-critical {
+            background: rgba(218, 54, 51, 0.2);
+            color: #f85149;
+        }
+
+        .label-high {
+            background: rgba(240, 136, 62, 0.2);
+            color: #f0883e;
+        }
+
+        .label-medium {
+            background: rgba(200, 144, 0, 0.2);
+            color: #d29922;
+        }
+
+        .phase-container {
+            margin: 2rem 0;
+        }
+
+        .phase-header {
+            background: var(--bg-tertiary);
+            border-left: 4px solid var(--accent-primary);
+            padding: 1rem;
+            margin-bottom: 1rem;
+            border-radius: 4px;
+        }
+
+        .phase-header h4 {
+            color: var(--accent-primary);
+            margin-bottom: 0.25rem;
+        }
+
+        .phase-content {
+            margin-left: 1.5rem;
+        }
+
+        .timeline {
+            position: relative;
+            padding: 2rem 0;
+        }
+
+        .timeline-item {
+            display: flex;
+            margin-bottom: 2rem;
+            opacity: 0.6;
+            transition: opacity 0.3s ease;
+        }
+
+        .timeline-item.active {
+            opacity: 1;
+        }
+
+        .timeline-dot {
+            width: 12px;
+            height: 12px;
+            background: var(--border-color);
+            border-radius: 50%;
+            margin-top: 0.5rem;
+            margin-right: 1.5rem;
+            flex-shrink: 0;
+        }
+
+        .timeline-item.active .timeline-dot {
+            background: var(--accent-primary);
+            box-shadow: 0 0 10px var(--accent-primary);
+        }
+
+        .timeline-content {
+            flex: 1;
+        }
+
+        .timeline-time {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .timeline-event {
+            color: var(--text-primary);
+            font-weight: 500;
+        }
+
+        .log-snippet {
+            background: var(--bg-primary);
+            border-left: 3px solid var(--accent-secondary);
+            padding: 1rem;
+            margin: 1rem 0;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85rem;
+            color: var(--accent-secondary);
+            overflow-x: auto;
+            border-radius: 4px;
+        }
+
+        .alert-box {
+            background: rgba(218, 54, 51, 0.1);
+            border: 1px solid var(--danger);
+            border-radius: 4px;
+            padding: 1rem;
+            margin: 1rem 0;
+            color: #f85149;
+        }
+
+        .alert-box.warning {
+            background: rgba(240, 136, 62, 0.1);
+            border-color: var(--warning);
+            color: var(--warning);
+        }
+
+        .alert-box.info {
+            background: rgba(121, 192, 255, 0.1);
+            border-color: var(--info);
+            color: var(--info);
+        }
+
+        .decision-box {
+            background: var(--bg-tertiary);
+            border: 2px solid var(--accent-primary);
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin: 1.5rem 0;
+        }
+
+        .decision-box h4 {
+            color: var(--accent-primary);
+            margin-bottom: 1rem;
+        }
+
+        .decision-buttons {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            font-size: 0.95rem;
+        }
+
+        .btn-primary {
+            background: var(--accent-primary);
+            color: var(--bg-primary);
+        }
+
+        .btn-primary:hover {
+            background: var(--accent-secondary);
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--accent-primary);
+            color: var(--accent-primary);
+        }
+
+        .btn-danger {
+            background: rgba(218, 54, 51, 0.2);
+            color: #f85149;
+            border: 1px solid var(--danger);
+        }
+
+        .btn-danger:hover {
+            background: rgba(218, 54, 51, 0.3);
+        }
+
+        .btn-success {
+            background: rgba(46, 160, 67, 0.2);
+            color: #3fb950;
+            border: 1px solid var(--success);
+        }
+
+        .btn-success:hover {
+            background: rgba(46, 160, 67, 0.3);
+        }
+
+        .navigation-buttons {
+            display: flex;
+            gap: 1rem;
+            justify-content: space-between;
+            margin-top: 2rem;
+            padding-top: 2rem;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: var(--border-color);
+            border-radius: 4px;
+            margin: 1rem 0;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-primary), var(--accent-secondary));
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+
+        .metric-card {
+            background: var(--bg-tertiary);
+            border-left: 3px solid var(--accent-primary);
+            padding: 1rem;
+            margin-bottom: 1rem;
+            border-radius: 4px;
+        }
+
+        .metric-label {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .metric-value {
+            color: var(--accent-primary);
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-top: 0.25rem;
+        }
+
+        .mitre-tech {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--accent-secondary);
+            border-radius: 4px;
+            padding: 1rem;
+            margin: 0.5rem 0;
+        }
+
+        .mitre-id {
+            color: var(--accent-secondary);
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+
+        .mitre-name {
+            color: var(--text-primary);
+            font-weight: bold;
+        }
+
+        .mitre-desc {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-top: 0.5rem;
+        }
+
+        .table-responsive {
+            overflow-x: auto;
+            margin: 1rem 0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: var(--bg-tertiary);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        thead {
+            background: var(--bg-primary);
+            border-bottom: 2px solid var(--border-color);
+        }
+
+        th, td {
+            padding: 0.75rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        th {
+            color: var(--accent-primary);
+            font-weight: bold;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        .ir-plan-section {
+            margin-bottom: 2rem;
+        }
+
+        .ir-plan-section h3 {
+            color: var(--accent-primary);
+            font-size: 1.1rem;
+            margin-bottom: 0.75rem;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 0.5rem;
+        }
+
+        .ir-plan-item {
+            margin-bottom: 0.75rem;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .ir-plan-item strong {
+            color: var(--text-primary);
+        }
+
+        .footer {
+            background: var(--bg-secondary);
+            border-top: 1px solid var(--border-color);
+            padding: 2rem;
+            text-align: center;
+            margin-top: 3rem;
+            color: var(--text-secondary);
+        }
+
+        .footer a {
+            color: var(--accent-primary);
+            text-decoration: none;
+            transition: color 0.3s ease;
+        }
+
+        .footer a:hover {
+            color: var(--accent-secondary);
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            animation: slideIn 0.3s ease;
+        }
+
+        .modal.open {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal-content {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 2rem;
+            max-width: 600px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .modal-header h2 {
+            color: var(--accent-primary);
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+
+        .collapsible {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+            cursor: pointer;
+            padding: 0.75rem;
+            width: 100%;
+            border: 1px solid var(--border-color);
+            text-align: left;
+            outline: none;
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+            border-radius: 4px;
+            margin-bottom: 0.5rem;
+        }
+
+        .collapsible:hover {
+            background: var(--bg-secondary);
+            border-color: var(--accent-primary);
+        }
+
+        .collapsible.active {
+            background: var(--accent-primary);
+            color: var(--bg-primary);
+        }
+
+        .collapsible-content {
+            display: none;
+            background: var(--bg-primary);
+            padding: 1rem;
+            border: 1px solid var(--border-color);
+            border-top: none;
+            border-radius: 0 0 4px 4px;
+            margin-bottom: 1rem;
+        }
+
+        .collapsible-content.show {
+            display: block;
+        }
+
+        .severity-badge {
+            display: inline-block;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.9rem;
+            margin: 0.25rem;
+        }
+
+        .sev-1 {
+            background: rgba(218, 54, 51, 0.2);
+            color: #f85149;
+        }
+
+        .sev-2 {
+            background: rgba(240, 136, 62, 0.2);
+            color: #f0883e;
+        }
+
+        .sev-3 {
+            background: rgba(200, 144, 0, 0.2);
+            color: #d29922;
+        }
+
+        .sev-4 {
+            background: rgba(121, 192, 255, 0.1);
+            color: var(--info);
+        }
+
+        .template-text {
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            padding: 1rem;
+            border-radius: 4px;
+            font-size: 0.9rem;
+            line-height: 1.5;
+            margin: 1rem 0;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        .copy-btn {
+            background: var(--accent-primary);
+            color: var(--bg-primary);
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            margin-top: 0.5rem;
+            transition: all 0.3s ease;
+        }
+
+        .copy-btn:hover {
+            background: var(--accent-secondary);
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.5rem;
+            }
+
+            .container {
+                padding: 1rem;
+            }
+
+            .sidebar-plan {
+                width: 100%;
+                max-height: 80vh;
+            }
+
+            .scenario-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .tab-navigation {
+                gap: 0.5rem;
+            }
+
+            .tab-btn {
+                padding: 0.5rem 1rem;
+                font-size: 0.9rem;
+            }
+
+            .decision-buttons {
+                flex-direction: column;
+            }
+
+            .btn {
+                width: 100%;
+            }
+
+            .navigation-buttons {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>CloudSync Solutions</h1>
+        <p>Incident Response Tabletop Simulation</p>
+    </div>
+
+    <div class="container">
+        <div class="tab-navigation">
+            <button class="tab-btn active" onclick="switchTab('scenarios')">Scenarios</button>
+            <button class="tab-btn" onclick="switchTab('simulation')">Active Simulation</button>
+            <button class="tab-btn" onclick="switchTab('postir')">Post-Incident Review</button>
+        </div>
+
+        <!-- SCENARIOS TAB -->
+        <div id="scenarios" class="tab-content active">
+            <div class="card">
+                <h2>Select an Incident Scenario</h2>
+                <p style="margin-bottom: 2rem; color: var(--text-secondary);">Choose a realistic cybersecurity incident and work through the incident response process. Each scenario presents decision points, realistic log entries, and guidance based on NIST CSF and ISO 27035 frameworks.</p>
+
+                <div class="scenario-grid">
+                    <!-- Scenario A: Ransomware -->
+                    <div class="scenario-card" onclick="selectScenario('ransomware')">
+                        <span class="scenario-label label-critical">SEV-1 CRITICAL</span>
+                        <h3>Ransomware Attack</h3>
+                        <p style="color: var(--text-secondary); margin-bottom: 1rem;">BlackCat/ALPHV variant targeting file servers. Detected Friday 2:47 AM with encrypted files and $2.5M ransom demand.</p>
+                        <p style="font-size: 0.85rem; color: var(--text-secondary);"><strong>Timeline:</strong> Friday 2:47 AM</p>
+                        <p style="font-size: 0.85rem; color: var(--text-secondary);"><strong>MITRE ATT&CK:</strong> T1566, T1078, T1486, T1070</p>
+                    </div>
+
+                    <!-- Scenario B: Phishing to Breach -->
+                    <div class="scenario-card" onclick="selectScenario('phishing')">
+                        <span class="scenario-label label-critical">SEV-1 CRITICAL</span>
+                        <h3>Phishing → Data Breach</h3>
+                        <p style="color: var(--text-secondary); margin-bottom: 1rem;">Finance employee clicked phishing link Tuesday 9:15 AM. Credential theft leads to mail forwarding and exfiltration of 12,847 employee records.</p>
+                        <p style="font-size: 0.85rem; color: var(--text-secondary);"><strong>Timeline:</strong> Tuesday 9:15 AM</p>
+                        <p style="font-size: 0.85rem; color: var(--text-secondary);"><strong>MITRE ATT&CK:</strong> T1566.001, T1114, T1567</p>
+                    </div>
+
+                    <!-- Scenario C: Insider Threat -->
+                    <div class="scenario-card" onclick="selectScenario('insider')">
+                        <span class="scenario-label label-critical">SEV-1 CRITICAL</span>
+                        <h3>Insider Threat</h3>
+                        <p style="color: var(--text-secondary); margin-bottom: 1rem;">Departing employee bulk downloading customer database Thursday 4:30 PM. DLP alerts on USB write and Google Drive upload detected.</p>
+                        <p style="font-size: 0.85rem; color: var(--text-secondary);"><strong>Timeline:</strong> Thursday 4:30 PM</p>
+                        <p style="font-size: 0.85rem; color: var(--text-secondary);"><strong>MITRE ATT&CK:</strong> T1074, T1052, T1567</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SIMULATION TAB -->
+        <div id="simulation" class="tab-content">
+            <div id="scenario-view" style="display: none;">
+                <div class="card">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                        <div>
+                            <h2 id="sim-title"></h2>
+                            <p id="sim-description" style="color: var(--text-secondary); margin-top: 0.5rem;"></p>
+                        </div>
+                        <button class="btn btn-secondary" onclick="backToScenarios()">Back to Scenarios</button>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 2rem; margin-bottom: 2rem;">
+                        <!-- Sidebar with IR Plan -->
+                        <div>
+                            <div class="card">
+                                <h3>Incident Classification</h3>
+                                <div id="severity-display" style="margin: 1rem 0;"></div>
+                                <div class="metric-card">
+                                    <div class="metric-label">NIST CSF Phase</div>
+                                    <div class="metric-value" id="nist-phase">DETECT</div>
+                                </div>
+                                <div class="metric-card">
+                                    <div class="metric-label">Scope Impact</div>
+                                    <div class="metric-value" id="scope-impact">Assessing...</div>
+                                </div>
+                                <div class="metric-card">
+                                    <div class="metric-label">Response Time</div>
+                                    <div class="metric-value" id="response-time">0h 0m</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Main Simulation Content -->
+                        <div>
+                            <div id="phase-display"></div>
+                        </div>
+                    </div>
+
+                    <!-- Timeline -->
+                    <div class="card">
+                        <h3>Incident Timeline</h3>
+                        <div class="timeline" id="incident-timeline"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="scenario-select-prompt" class="card">
+                <p style="text-align: center; color: var(--text-secondary);">Select a scenario from the Scenarios tab to begin the simulation.</p>
+            </div>
+        </div>
+
+        <!-- POST-INCIDENT REVIEW TAB -->
+        <div id="postir" class="tab-content">
+            <div class="card">
+                <h2>Post-Incident Review</h2>
+                <p style="color: var(--text-secondary); margin-bottom: 2rem;">Complete a simulation to generate post-incident review and lessons learned.</p>
+
+                <div id="postir-content">
+                    <div class="alert-box info">
+                        No incident simulation completed yet. Complete a scenario to generate lessons learned and recommendations.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- IR Plan Sidebar -->
+    <div class="sidebar-plan" id="ir-sidebar">
+        <h2>IR Plan Reference</h2>
+
+        <div class="ir-plan-section">
+            <h3>Purpose & Scope</h3>
+            <div class="ir-plan-item">
+                Establish and maintain an incident response capability for CloudSync Solutions, a multi-tenant SaaS HR platform handling employee PII, payroll data, and HR records across 500+ client organizations.
+            </div>
+        </div>
+
+        <div class="ir-plan-section">
+            <h3>IR Team Roles</h3>
+            <div class="ir-plan-item"><strong>CISO (Chief Information Security Officer):</strong> Strategic oversight, executive reporting, regulatory coordination</div>
+            <div class="ir-plan-item"><strong>IR Lead (Security Manager):</strong> Operational incident command, decision authority during response</div>
+            <div class="ir-plan-item"><strong>SOC Analyst:</strong> Detection, initial triage, containment execution</div>
+            <div class="ir-plan-item"><strong>IT Operations:</strong> System isolation, backup/recovery, infrastructure changes</div>
+            <div class="ir-plan-item"><strong>Forensics/IR Specialist:</strong> Evidence preservation, root cause analysis, threat hunting</div>
+            <div class="ir-plan-item"><strong>Legal Counsel:</strong> Breach notification compliance, litigation support</div>
+            <div class="ir-plan-item"><strong>Communications:</strong> Internal notifications, customer communications, public statements</div>
+        </div>
+
+        <div class="ir-plan-section">
+            <h3>Severity Classification</h3>
+            <div class="ir-plan-item"><strong>SEV-1 Critical:</strong> Confirmed breach, active exploitation, multiple systems compromised. SLA: Activation &lt;5 min.</div>
+            <div class="ir-plan-item"><strong>SEV-2 High:</strong> Active threat, limited scope, potential data exposure. SLA: Activation &lt;15 min.</div>
+            <div class="ir-plan-item"><strong>SEV-3 Medium:</strong> Suspicious activity, single system, limited PII exposure. SLA: Activation &lt;1 hour.</div>
+            <div class="ir-plan-item"><strong>SEV-4 Low:</strong> Contained threat, minimal impact. SLA: Investigation &lt;24 hours.</div>
+        </div>
+
+        <div class="ir-plan-section">
+            <h3>Escalation Matrix</h3>
+            <div class="ir-plan-item"><strong>NIST RS.MA:</strong> Report to IR Lead → CISO → Executive Leadership</div>
+            <div class="ir-plan-item"><strong>NIST RS.AN:</strong> Forensics → IR Lead → Legal (within 1 hour)</div>
+            <div class="ir-plan-item"><strong>NIST RS.CO:</strong> IR Lead → Communications → Comms Plan (within 2 hours)</div>
+            <div class="ir-plan-item"><strong>NIST RS.MI:</strong> IT Ops → IR Lead → Infrastructure changes approved</div>
+        </div>
+
+        <div class="ir-plan-section">
+            <h3>NIST CSF 2.0 Phases</h3>
+            <div class="ir-plan-item"><strong>DETECT:</strong> Initial alert, investigation, validation</div>
+            <div class="ir-plan-item"><strong>RESPOND:</strong> Containment, eradication, communication</div>
+            <div class="ir-plan-item"><strong>RECOVER:</strong> Restoration, validation, resumption</div>
+            <div class="ir-plan-item"><strong>LEARN:</strong> Review, improvements, control updates</div>
+        </div>
+
+        <div class="ir-plan-section">
+            <h3>ISO 27035 Compliance</h3>
+            <div class="ir-plan-item">All incidents logged in security incident register with root cause, impact, and remediation tracked.</div>
+        </div>
+    </div>
+
+    <button class="sidebar-toggle" onclick="toggleSidebar()">📋 IR Plan</button>
+
+    <!-- Decision Modal -->
+    <div id="decision-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modal-title"></h2>
+                <button class="close-btn" onclick="closeModal()">&times;</button>
+            </div>
+            <div id="modal-body"></div>
+        </div>
+    </div>
+
+    <div class="footer">
+        <p>CloudSync Solutions Incident Response Tabletop Simulation</p>
+        <p style="margin-top: 1rem; font-size: 0.9rem;">Created by <strong>Lazaro Denis</strong> | <a href="https://ldenis001.github.io/LazCyber/portfolio.html" target="_blank">Portfolio</a> | <a href="https://github.com/ldenis001" target="_blank">GitHub</a></p>
+        <p style="margin-top: 0.5rem; font-size: 0.85rem; color: var(--text-secondary);">For educational purposes. Based on NIST CSF 2.0 and ISO 27035.</p>
+    </div>
+
+    <script>
+        // Scenario data
+        const scenarios = {
+            ransomware: {
+                title: "Ransomware Attack - BlackCat/ALPHV",
+                description: "Multi-stage ransomware attack discovered Friday 2:47 AM on 3 file servers. Encrypted files detected with $2.5M BTC ransom demand.",
+                severity: "SEV-1",
+                timeline: "Friday 02:47",
+                mttd: "45 minutes",
+                impact: "500+ client organizations at risk",
+                phases: [
+                    {
+                        phase: "DETECTION",
+                        nist: "RS.MA",
+                        events: [
+                            { time: "02:47", event: "Sentinel alert: High volume file encryption detected on FILE-SRV-03" },
+                            { time: "02:52", event: "SOC Analyst acknowledges alert, begins investigation" },
+                            { time: "02:58", event: "Ransom note found: BLACKCAT_README.txt on affected servers" },
+                            { time: "03:05", event: "Scope assessment: FILE-SRV-01, FILE-SRV-02, FILE-SRV-03 (2.8TB encrypted)" }
+                        ],
+                        content: `
+                            <div class="alert-box">
+                                <strong>Alert: Ransomware Detected</strong><br>
+                                Microsoft Sentinel detected suspicious file encryption activity on FILE-SRV-03 with 15,000+ files encrypted in 20 minutes.
+                            </div>
+
+                            <p><strong>What You See:</strong></p>
+
+                            <div class="log-snippet">
+AlertName: Ransomware.FileEncryption.Detected
+AlertTime: 2026-04-19T02:47:15Z
+Computer: FILE-SRV-03
+EventCount: 15247
+ProcessName: rundll32.exe
+Files_Encrypted: *.xlsx, *.docx, *.ppt, *.pdf
+Indicators: Suspicious file extension patterns, high I/O rate
+ConfidenceScore: 98%
+                            </div>
+
+                            <p><strong>Ransom Note Content:</strong></p>
+
+                            <div class="log-snippet">
+=== BLACKCAT RANSOMWARE ===
+Your systems have been encrypted.
+Payment: 2.5 BTC (~$82,500 USD) to address below
+Time Limit: 72 hours
+Contact: decrypt@blackcat-gang[.]com
+Proof of decryption available at: blackcat-leak[.]site/cloudsync
+ID: 8f2a9d4c
+
+To recover your data:
+1. Purchase Bitcoin
+2. Send payment to provided address
+3. Contact us with your ID
+                            </div>
+
+                            <p><strong>Immediate Actions Required:</strong></p>
+                            <ul style="margin-left: 1.5rem;">
+                                <li>Isolate affected file servers from network</li>
+                                <li>Activate IR team (Page all staff)</li>
+                                <li>Preserve evidence and logs</li>
+                                <li>Notify Executive Leadership</li>
+                                <li>Begin forensic investigation</li>
+                            </ul>
+                        `,
+                        decisions: [
+                            {
+                                question: "How do you respond to the ransom demand?",
+                                options: [
+                                    { text: "Pay the ransom immediately", feedback: "Not recommended. FBI advises against payment: funds criminal activity, no guarantee of decryption key, may attract future attacks. US sanctions may apply." },
+                                    { text: "Refuse and focus on recovery from backups", feedback: "Correct. Restore from clean backups, consult law enforcement (FBI), document everything for insurance. This is the recommended approach." },
+                                    { text: "Attempt to negotiate lower price", feedback: "Risky. Engaging ransomware groups extends incident timeline, provides no guarantee. Law enforcement discourages negotiation." }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        phase: "CONTAINMENT",
+                        nist: "RS.MI",
+                        events: [
+                            { time: "03:15", event: "IR Lead isolates FILE-SRV-01, FILE-SRV-02, FILE-SRV-03 from network" },
+                            { time: "03:22", event: "Network segmentation review: identify lateral movement risk" },
+                            { time: "03:45", event: "Backup systems validated - last clean backup: 2026-04-18 22:00 UTC" },
+                            { time: "04:10", event: "Forensic imaging begins on compromised servers" }
+                        ],
+                        content: `
+                            <div class="alert-box warning">
+                                <strong>Containment Phase Activated</strong><br>
+                                Limiting attacker movement and preventing further encryption.
+                            </div>
+
+                            <p><strong>Network Isolation Actions:</strong></p>
+
+                            <div class="log-snippet">
+[IT-OPS-LOG] 03:15:22
+- FILE-SRV-01: Network interface disabled
+- FILE-SRV-02: Network interface disabled
+- FILE-SRV-03: Network interface disabled (evidence preserved)
+- VLAN isolation completed: Servers in QUARANTINE_VLAN
+- All access logs captured for forensics
+
+[FIREWALL-LOG] 03:16:45
+- Outbound block: FILE-SRV-* to all external IPs
+- Inbound block: All non-forensic access
+- VPN access to affected servers: DISABLED
+- Alert: Lateral movement scans initiated
+                            </div>
+
+                            <p><strong>Backup Verification:</strong></p>
+
+                            <div class="log-snippet">
+BACKUP-SYSTEM-01 Status Check
+Last successful backup (FILE-SRV-01): 2026-04-18 22:00:15 UTC
+Last successful backup (FILE-SRV-02): 2026-04-18 22:05:22 UTC
+Last successful backup (FILE-SRV-03): 2026-04-18 22:12:07 UTC
+Recovery Point Objective (RPO): 2 hours
+Data loss estimate: 2-4 hours of data from encrypted servers
+
+Backup integrity: VERIFIED
+Ransomware signature scan on backups: CLEAN
+                            </div>
+
+                            <p><strong>Containment Strategy:</strong></p>
+                            <ul style="margin-left: 1.5rem;">
+                                <li>Network isolation: Complete ✓</li>
+                                <li>Evidence preservation: In progress ✓</li>
+                                <li>Backup validation: Complete ✓</li>
+                                <li>Lateral movement assessment: Underway</li>
+                                <li>Client notification preparation: Standby</li>
+                            </ul>
+                        `,
+                        decisions: [
+                            {
+                                question: "Do you immediately take production services offline or try to keep them running?",
+                                options: [
+                                    { text: "Keep systems online to maintain business operations", feedback: "High risk. Ransomware can spread to additional systems. Recommend immediate controlled shutdown while maintaining backup accessibility." },
+                                    { text: "Graceful shutdown of production, maintain backup isolation", feedback: "Optimal. Prevents further spread while preserving clean recovery options. Document shutdown order and preserve evidence." },
+                                    { text: "Hard power-off all affected systems", feedback: "Acceptable but risky. May lose volatile evidence. Controlled shutdown is preferred for forensic integrity." }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        phase: "ERADICATION",
+                        nist: "RS.AN",
+                        events: [
+                            { time: "05:00", event: "Forensic analysis identifies initial access: Brute-forced VPN credentials (user: jsmith)" },
+                            { time: "05:30", event: "Lateral movement detected: Attacker moved from DMZ through network to file servers" },
+                            { time: "06:15", event: "Persistence mechanism found: Scheduled task for re-encryption, backdoor account created" },
+                            { time: "07:00", event: "All malware signatures extracted and uploaded to threat intelligence platform" }
+                        ],
+                        content: `
+                            <div class="alert-box">
+                                <strong>Root Cause Analysis Findings</strong><br>
+                                Initial access vector and persistence mechanisms identified.
+                            </div>
+
+                            <p><strong>Forensic Investigation Results:</strong></p>
+
+                            <div class="log-snippet">
+FORENSICS REPORT - Preliminary Findings
+
+Initial Access Vector:
+- VPN brute-force attack against jsmith@cloudsync.com
+- Credential spray: 10,247 login attempts over 3 hours
+- Success: Weak password "Welcome2024!"
+- First successful login: 2026-04-19 00:15 UTC from IP 185.220.101.45 (Tor exit node)
+
+Lateral Movement:
+- Attacker created admin account "svc_backup" (no MFA required)
+- Exploited unpatched Windows Server 2019 (MS21-28688)
+- Moved from DMZ gateway to internal network
+
+Persistence Mechanisms:
+- Windows scheduled task: "WindowsDefenderUpdate" (runs every 2 hours)
+- Backdoor account: svc_backup (added to Domain Admins)
+- Malware: BlackCat variant (Rust-based, highly obfuscated)
+
+MITRE ATT&CK Techniques Observed:
+- T1566: Phishing (initial compromise vector suspected - historical analysis needed)
+- T1078: Valid Accounts (credential reuse)
+- T1486: Data Encrypted for Impact (ransomware payload)
+- T1070: Indicator Removal (log deletion attempts)
+                            </div>
+
+                            <p><strong>MITRE ATT&CK Mapped Techniques:</strong></p>
+                            <div class="mitre-tech">
+                                <div class="mitre-id">T1566</div>
+                                <div class="mitre-name">Phishing</div>
+                                <div class="mitre-desc">Historical analysis suggests initial credentials may have come from previous phishing campaign</div>
+                            </div>
+                            <div class="mitre-tech">
+                                <div class="mitre-id">T1078</div>
+                                <div class="mitre-name">Valid Accounts</div>
+                                <div class="mitre-desc">Use of compromised VPN credential (jsmith) to gain initial access and lateral movement</div>
+                            </div>
+                            <div class="mitre-tech">
+                                <div class="mitre-id">T1486</div>
+                                <div class="mitre-name">Data Encrypted for Impact</div>
+                                <div class="mitre-desc">BlackCat ransomware payload encrypting files with RC5 algorithm, demanding $2.5M ransom</div>
+                            </div>
+                            <div class="mitre-tech">
+                                <div class="mitre-id">T1070</div>
+                                <div class="mitre-name">Indicator Removal</div>
+                                <div class="mitre-desc">Attacker deleted Windows event logs, clear-history commands executed</div>
+                            </div>
+
+                            <p><strong>Eradication Steps:</strong></p>
+                            <ul style="margin-left: 1.5rem;">
+                                <li>Remove all malware and backdoor accounts</li>
+                                <li>Reset all user credentials (especially jsmith and similar accounts)</li>
+                                <li>Patch Windows Server vulnerabilities (MS21-28688)</li>
+                                <li>Force re-authentication across all systems</li>
+                                <li>Review VPN logs for additional compromised accounts</li>
+                                <li>Update IDS/IPS signatures with malware indicators</li>
+                            </ul>
+                        `,
+                        decisions: [
+                            {
+                                question: "How aggressive should your credential reset be?",
+                                options: [
+                                    { text: "Only reset potentially compromised accounts", feedback: "Risky. If attacker created additional hidden accounts, they could persist. Recommend broader reset." },
+                                    { text: "Reset all credentials and enforce MFA organization-wide", feedback: "Correct. Most comprehensive approach. Plan for user friction but necessary for security posture." },
+                                    { text: "Reset credentials gradually over 2 weeks to minimize disruption", feedback: "Problematic during active incident. If attacker still has access, they could re-establish presence. Do reset immediately." }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        phase: "RECOVERY",
+                        nist: "RS.RP",
+                        events: [
+                            { time: "08:00", event: "Clean boot media prepared for FILE-SRV-01" },
+                            { time: "08:45", event: "FILE-SRV-01 rebuilt from clean backup (2026-04-18 22:00 UTC)" },
+                            { time: "10:30", event: "FILE-SRV-02 and FILE-SRV-03 recovery completed" },
+                            { time: "11:15", event: "Data integrity validation: 99.8% of files verified" },
+                            { time: "12:00", event: "Staged network reconnection: Monitoring activated" }
+                        ],
+                        content: `
+                            <div class="alert-box alert-box.success" style="background: rgba(46, 160, 67, 0.1); border-color: var(--success); color: #3fb950;">
+                                <strong>Recovery Phase Underway</strong><br>
+                                Restoring systems from clean backups with continuous monitoring.
+                            </div>
+
+                            <p><strong>Recovery Process:</strong></p>
+
+                            <div class="log-snippet">
+RECOVERY LOG - 2026-04-19
+
+08:00 - FILE-SRV-01 Recovery Start
+  - Boot from clean recovery media
+  - Restore from 2026-04-18 22:00 UTC backup
+  - Restore time: 45 minutes (2.8TB data)
+  - Integrity checks: Running
+
+08:45 - FILE-SRV-01 Recovery Complete
+  - All files verified: 1,247,563 files
+  - Checksums validated: PASS
+  - Malware scans: CLEAN
+  - Ready for network reconnection
+
+10:30 - All Servers Recovered
+  - FILE-SRV-02: Complete (3.2TB)
+  - FILE-SRV-03: Complete (2.1TB)
+  - Total data recovered: 8.1TB
+  - Data loss from recovery point: ~2 hours
+
+11:15 - Data Integrity Validation
+  - Application functionality tests: PASS
+  - Data consistency checks: PASS
+  - Performance baseline: NORMAL
+  - Client data access: AVAILABLE
+
+12:00 - Staged Network Reconnection
+  - Connected to monitoring network segment
+  - EDR/AV scans: CLEAN
+  - Network anomaly detection: ENABLED
+  - Client access: MONITORED
+                            </div>
+
+                            <p><strong>Recovery Validation Checklist:</strong></p>
+                            <ul style="margin-left: 1.5rem;">
+                                <li>Backups confirmed clean of malware ✓</li>
+                                <li>Systems rebuilt from clean OS images ✓</li>
+                                <li>Data integrity validated ✓</li>
+                                <li>Security controls re-enabled ✓</li>
+                                <li>Network monitoring active ✓</li>
+                                <li>Staged recovery complete ✓</li>
+                            </ul>
+                        `,
+                        decisions: []
+                    },
+                    {
+                        phase: "POST-INCIDENT",
+                        nist: "RS.RP",
+                        events: [
+                            { time: "13:00", event: "Incident declared CONTAINED - 10.5 hours from detection to recovery" },
+                            { time: "14:00", event: "Executive briefing: Cost estimate $450K (IT recovery costs, forensics, legal, communications)" },
+                            { time: "15:30", event: "Legal initiates breach notification review - determine if customer notification required" },
+                            { time: "16:00", event: "Lessons learned session scheduled for 2026-04-22" }
+                        ],
+                        content: `
+                            <div class="alert-box alert-box.info">
+                                <strong>Incident Resolution</strong><br>
+                                Systems recovered and stabilized. Post-incident review process initiated.
+                            </div>
+
+                            <p><strong>Key Metrics:</strong></p>
+
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1rem 0;">
+                                <div class="metric-card">
+                                    <div class="metric-label">Mean Time To Detect (MTTD)</div>
+                                    <div class="metric-value">45 minutes</div>
+                                </div>
+                                <div class="metric-card">
+                                    <div class="metric-label">Mean Time To Respond (MTTR)</div>
+                                    <div class="metric-value">10.5 hours</div>
+                                </div>
+                                <div class="metric-card">
+                                    <div class="metric-label">Data Encrypted</div>
+                                    <div class="metric-value">8.1 TB</div>
+                                </div>
+                                <div class="metric-card">
+                                    <div class="metric-label">Estimated Cost</div>
+                                    <div class="metric-value">$450K</div>
+                                </div>
+                            </div>
+
+                            <p><strong>Post-Incident Communication:</strong></p>
+
+                            <button class="collapsible" onclick="toggleCollapsible(event)">Executive Briefing Template</button>
+                            <div class="collapsible-content">
+                                <div class="template-text">EXECUTIVE BRIEFING: Ransomware Incident - CloudSync Solutions
+
+INCIDENT: BlackCat ransomware attack on file server infrastructure
+DATE: 2026-04-19
+STATUS: RESOLVED
+DURATION: 10.5 hours from detection to recovery
+
+SUMMARY:
+On 2026-04-19 at 02:47 UTC, Microsoft Sentinel detected ransomware encryption activity on three critical file servers. The attack encrypted 8.1TB of data and demanded $2.5M USD in Bitcoin ransom. Response teams contained the incident, recovered systems from clean backups, and restored full operations by 12:30 UTC.
+
+IMPACT:
+- No customer data exfiltration confirmed
+- No breached PII requiring notification under GDPR/state laws
+- Systems fully recovered from 4-hour-old clean backups
+- No operational downtime for customer-facing services
+
+ROOT CAUSE:
+Initial access via brute-forced VPN credentials (user jsmith). Weak password and lack of MFA enabled attacker persistence and lateral movement to file servers.
+
+RESPONSE ACTIONS TAKEN:
+✓ Isolated affected servers within 15 minutes
+✓ Activated forensic investigation
+✓ Recovered all systems from clean backups
+✓ Reset all user credentials organization-wide
+✓ Implemented mandatory MFA on VPN access
+
+ESTIMATED COST:
+- IT recovery and forensics: $250K
+- Communication and legal review: $150K
+- Lost productivity: $50K
+Total: $450K
+
+RECOMMENDATIONS:
+1. Mandatory MFA on all remote access immediately
+2. Implement advanced endpoint detection and response (EDR)
+3. Increase backup frequency to hourly for critical systems
+4. Conduct security awareness training (VPN credential protection)
+5. Update incident response procedures with lessons learned
+                                </div>
+                            </div>
+
+                            <button class="collapsible" onclick="toggleCollapsible(event)">Client Notification Template (if breach confirmed)</button>
+                            <div class="collapsible-content">
+                                <div class="template-text">SUBJECT: Important Security Notification - Ransomware Incident
+
+Dear CloudSync Solutions Valued Partner,
+
+We are writing to inform you of a security incident that occurred on our infrastructure on 2026-04-19. After thorough investigation, we have determined that [DETERMINATION: no PII exfiltration detected / your organization's PII may have been exposed].
+
+INCIDENT DETAILS:
+Date: 2026-04-19, 02:47 UTC
+Type: Ransomware attack on file server infrastructure
+Detection: Microsoft Sentinel automated detection
+
+OUR RESPONSE:
+- Isolated affected systems within 15 minutes of detection
+- Recovered all systems from verified clean backups
+- Conducted forensic investigation to determine scope
+- Implemented enhanced security controls
+
+[IF PII EXPOSED - 72-hour GDPR notification]:
+Affected individuals: [NUMBER]
+Data elements: Employee names, email addresses, employment records
+Notification: We are notifying affected individuals per GDPR Article 33
+
+STEPS WE'VE TAKEN:
+1. Mandatory multi-factor authentication on all remote access
+2. Enhanced monitoring with EDR solutions
+3. Increased backup frequency and integrity validation
+4. Organization-wide credential reset
+
+YOUR ACTIONS:
+- Review your employee PII access logs in CloudSync [DATE]
+- Update your own breach notification risk assessment
+- Consider notifying your data protection officer
+
+CONTACT: security@cloudsync.com for additional information
+
+Best regards,
+CloudSync Solutions Security Team
+                                </div>
+                            </div>
+
+                            <p style="margin-top: 2rem;"><strong>Lessons Learned Session (2026-04-22):</strong></p>
+                            <ul style="margin-left: 1.5rem;">
+                                <li>Detection time (45 min) acceptable - baseline set for ransomware</li>
+                                <li>VPN MFA implementation prevented further damage</li>
+                                <li>Backup restoration process worked well - documentation updated</li>
+                                <li>Communication timeline met regulatory requirements</li>
+                                <li>Need to improve forensics integration for faster root cause</li>
+                            </ul>
+                        `,
+                        decisions: []
+                    }
+                ],
+                mitre: [
+                    { id: "T1566", tactic: "Initial Access", name: "Phishing", description: "Credentials likely compromised through historical phishing" },
+                    { id: "T1078", tactic: "Persistence", name: "Valid Accounts", description: "Use of stolen VPN credentials and creation of backdoor accounts" },
+                    { id: "T1486", tactic: "Impact", name: "Data Encrypted for Impact", description: "BlackCat ransomware payload encrypting files" },
+                    { id: "T1070", tactic: "Defense Evasion", name: "Indicator Removal", description: "Log deletion to cover attacker tracks" }
+                ]
+            },
+            phishing: {
+                title: "Phishing Attack → Data Breach",
+                description: "Finance employee clicked phishing link Tuesday 9:15 AM. Credential theft led to email compromise, mail forwarding, and exfiltration of 12,847 employee records.",
+                severity: "SEV-1",
+                timeline: "Tuesday 09:15",
+                mttd: "2 hours",
+                impact: "12,847 employee records exposed",
+                phases: [
+                    {
+                        phase: "DETECTION",
+                        nist: "RS.MA",
+                        events: [
+                            { time: "09:15", event: "Finance employee (mrodriguez) clicks phishing link in email" },
+                            { time: "10:00", event: "AAD detects impossible travel alert: Login from India, then USA in 35 minutes" },
+                            { time: "10:15", event: "DLP alert: Unauthorized mail forwarding rule created (mrodriguez@cloudsync → attacker@mail-service)" },
+                            { time: "11:30", event: "Data exfiltration detected: 2.1GB downloaded to OneDrive personal account" }
+                        ],
+                        content: `
+                            <div class="alert-box">
+                                <strong>Multiple Security Alerts Triggered</strong><br>
+                                Suspicious authentication activity and data exfiltration detected on finance staff account.
+                            </div>
+
+                            <p><strong>Alert Timeline:</strong></p>
+
+                            <div class="log-snippet">
+[AZURE-AD-LOG] 10:00:15 - Impossible Travel Alert
+User: mrodriguez@cloudsync.com
+Alert: Account accessed from impossible geographic locations
+Details:
+  - 09:17 UTC: Login from Bangalore, India (IP: 45.33.200.x)
+  - 09:52 UTC: Login from New York, USA (IP: 203.0.113.x)
+  - Time difference: 35 minutes (geographic distance: ~8,000 miles)
+  - Confidence: HIGH
+  - Risk State: COMPROMISED
+
+Authentication Events:
+  [09:17] Login via legacy auth (IMAP/SMTP protocol)
+  [09:52] Login via OAuth (Web browser)
+  [10:00] Additional login from second India IP
+                            </div>
+
+                            <div class="log-snippet">
+[OUTLOOK-LOG] 10:15:30 - Mail Forwarding Rule Created
+MailForwardingRule: MessageForwarding_Rule_1
+Enabled: True
+ForwardTo: attacker-recovery@mail-relay[.]com
+DeliversToMailboxAndForwards: True
+Scope: ALL incoming emails (automatic)
+Rule Created: 09:18 UTC (1 minute after account compromise)
+                            </div>
+
+                            <div class="log-snippet">
+[DLP-ALERT] 11:30:45 - Large Data Exfiltration
+Alert: Sensitive Data Exfiltration to External Cloud
+Source: mrodriguez@cloudsync.com
+Destination: personal-docs.onedrive.com (attacker-controlled)
+Data Type: HR Database Export
+Volume: 2.1 GB
+Files: employee_database_2026.xlsx, payroll_2024_2025.csv
+Sensitive Data: Employee names, SSNs, salary information, address
+
+Alert Time: 11:30:45 UTC
+Detection Method: DLP Content Inspection
+Status: BLOCKED (after 30 minutes of exfiltration)
+                            </div>
+
+                            <p><strong>What Happened:</strong></p>
+                            <ul style="margin-left: 1.5rem;">
+                                <li>Phishing email mimicking Microsoft password reset request</li>
+                                <li>Employee entered credentials on attacker-controlled login page</li>
+                                <li>Attacker gained access to Outlook, OneDrive, and HR database system</li>
+                                <li>Email forwarding rule set up to capture internal communications</li>
+                                <li>HR database export downloaded and exfiltrated</li>
+                            </ul>
+                        `,
+                        decisions: [
+                            {
+                                question: "What is your immediate action?",
+                                options: [
+                                    { text: "Revoke the user's session and reset password", feedback: "Essential first step. Blocks immediate attacker access. Execute within 5 minutes." },
+                                    { text: "Monitor the account to see what else the attacker does", feedback: "Dangerous. Attacker is actively exfiltrating data. Must revoke access immediately to stop damage." },
+                                    { text: "Alert the user before taking action", feedback: "Not recommended during active breach. User account is in attacker's hands. Block immediately, notify afterward." }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        phase: "CONTAINMENT",
+                        nist: "RS.MI",
+                        events: [
+                            { time: "11:35", event: "IR Lead revokes all O365 sessions for mrodriguez" },
+                            { time: "11:42", event: "Temporary password reset; MFA enforced on re-login" },
+                            { time: "11:50", event: "Mail forwarding rule deleted; suspicious devices removed from account" },
+                            { time: "12:10", event: "Scope assessment: Hunt for similar phishing emails in other mailboxes" }
+                        ],
+                        content: `
+                            <div class="alert-box warning">
+                                <strong>Account Containment Activated</strong><br>
+                                Revoking attacker access and preserving evidence.
+                            </div>
+
+                            <p><strong>Containment Actions:</strong></p>
+
+                            <div class="log-snippet">
+[INCIDENT-LOG] 11:35:10 - Session Revocation
+Command: Revoke-AzureADUserAllRefreshToken
+Target: mrodriguez@cloudsync.com
+Effect: All active sessions terminated
+Connected devices: 8 sessions revoked
+Calendar access: DISABLED
+Mail access: DISABLED
+OneDrive access: DISABLED
+SharePoint access: DISABLED
+
+MFA Status: ENFORCED on next login
+Legacy authentication: BLOCKED
+Device compliance: REQUIRED
+                            </div>
+
+                            <div class="log-snippet">
+[OUTLOOK-LOG] 11:42:30 - Mail Rule Removal
+MailForwarding_Rule_1: DELETED
+Alternative forwarders: REMOVED
+Forwarding history captured for forensics:
+  - Forward destination: attacker-recovery@mail-relay[.]com
+  - Messages forwarded: 847 (over 2.5 hours)
+  - Contains: HR conversations, financial data, client communications
+
+[DEVICE-LOG] 11:45:00 - Unknown Devices Removed
+Device: Chrome on Windows (Unknown device)
+Device ID: removed
+Device: Mobile Safari on iOS (Unknown device)
+Device ID: removed
+Last activity: 11:43 UTC
+                            </div>
+
+                            <p><strong>Preservation of Evidence:</strong></p>
+                            <ul style="margin-left: 1.5rem;">
+                                <li>Mail forwarding logs: Full history captured ✓</li>
+                                <li>AAD sign-in logs: All authentication events preserved ✓</li>
+                                <li>OneDrive audit logs: File access and exfil tracked ✓</li>
+                                <li>Exchange mailbox audit: Email access logged ✓</li>
+                                <li>DLP events: Content inspection data retained ✓</li>
+                            </ul>
+
+                            <p><strong>Incident Scope Assessment:</strong></p>
+
+                            <div class="log-snippet">
+[THREAT-HUNT-LOG] 12:10:15 - Similar Phishing Email Search
+
+Searching for similar phishing emails across organization:
+  - Email pattern: "Microsoft Account Verification Required"
+  - Sender: microsoft-security@mail-verify[.]com
+  - Attached malware: Zero-day PDF exploit
+  - Recipients: 240 employees (finance dept targeted)
+
+Similar emails found: 147
+Clicked by users: 23 users confirmed
+Credentials entered: 8 users (high-confidence)
+
+Compromised accounts requiring immediate action:
+  1. jchen@cloudsync.com (Payroll Manager)
+  2. ksimmons@cloudsync.com (HR Director)
+  3. psmith@cloudsync.com (Finance Analyst)
+  4. dmorgan@cloudsync.com (Accounts Payable)
+  5. More forensic analysis required...
+                            </div>
+                        `,
+                        decisions: [
+                            {
+                                question: "You discover 23 employees clicked the phishing link. What do you do?",
+                                options: [
+                                    { text: "Immediately reset passwords for all 23 accounts", feedback: "Correct approach. Prevents attacker from accessing other accounts. Execute password reset for all high-confidence compromised accounts immediately." },
+                                    { text: "Only reset the 8 accounts that entered credentials", feedback: "Risky. Some users may have entered credentials for multiple services. Recommend reset for all 23 to be safe." },
+                                    { text: "Wait to see if other accounts show suspicious activity", feedback: "Too slow. Each passing minute increases exfiltration risk. Reset immediately, apologize for disruption later." }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        phase: "ERADICATION",
+                        nist: "RS.AN",
+                        events: [
+                            { time: "13:00", event: "Email gateway analysis: Phishing campaign details identified" },
+                            { time: "13:45", event: "8 user accounts reset and enforced with MFA; additional device sign-ins blocked" },
+                            { time: "14:30", event: "HR database access review: Identified all files accessed and exfiltrated" },
+                            { time: "15:15", event: "Email authentication: SPF/DKIM/DMARC records tightened to prevent spoofing" }
+                        ],
+                        content: `
+                            <div class="alert-box">
+                                <strong>Root Cause Analysis Complete</strong><br>
+                                Phishing campaign details identified and remediation executed.
+                            </div>
+
+                            <p><strong>Phishing Campaign Analysis:</strong></p>
+
+                            <div class="log-snippet">
+PHISHING CAMPAIGN ANALYSIS
+
+Campaign: "Microsoft Security Verification"
+Threat Actor: APT-33 (unconfirmed, based on TTPs)
+Sophistication: High (custom landing page, domain spoofing)
+Success Rate: 23/240 clicks (9.6%), 8 credential theft (3.3%)
+
+Email Details:
+  From: microsoft-security@mail-verify[.]com (spoofed)
+  Subject: URGENT: Verify your Microsoft Account - Security Alert
+  Body: Convincing phishing template with Microsoft branding
+  Landing Page: hxxps://microsoft-verify-security[.]click/
+  SSL Cert: Valid (self-signed, brand spoofed)
+
+Delivery Method:
+  - Bypassed email gateway spam filter
+  - No DMARC/DKIM validation
+  - DNS spoof of legitimate Microsoft domain
+  - Timing: Sent Tuesday 08:45 UTC (high business hours)
+
+MITRE ATT&CK Techniques:
+  - T1566.001: Spearphishing with Attachment/Link
+  - T1598: Phishing for Information
+  - T1114: Email Collection (via mail forwarding rule)
+  - T1567: Exfiltration Over Web Service
+                            </div>
+
+                            <div class="log-snippet">
+CREDENTIAL COMPROMISE ASSESSMENT
+
+High-Confidence Compromised Accounts (8):
+  1. mrodriguez@cloudsync.com (Finance Manager) - RESET DONE
+  2. jchen@cloudsync.com (Payroll Manager) - RESET DONE
+  3. ksimmons@cloudsync.com (HR Director) - RESET DONE
+  4. psmith@cloudsync.com (Finance Analyst) - RESET DONE
+  5. dmorgan@cloudsync.com (Accounts Payable) - RESET DONE
+  6. tkim@cloudsync.com (Finance Assistant) - RESET DONE
+  7. rjones@cloudsync.com (HR Specialist) - RESET DONE
+  8. mlee@cloudsync.com (Finance Coordinator) - RESET DONE
+
+MFA Status: ENFORCED on all 8 accounts
+Device trust: REVOKED on all devices
+Calendar access: RE-ENABLED (monitored)
+Mail access: RE-ENABLED (monitored)
+
+Moderate-Risk Accounts (15):
+  Accounts that clicked but didn't enter credentials
+  Status: Monitoring enabled, MFA recommended
+  Action: Proactive credential rotation encouraged
+                            </div>
+
+                            <p><strong>Exfiltrated Data Assessment:</strong></p>
+
+                            <div class="log-snippet">
+DATA EXFILTRATION SCOPE ANALYSIS
+
+Primary Exfiltration (mrodriguez account):
+  File 1: employee_database_2026.xlsx
+    - 12,847 employee records
+    - Fields: Name, Email, Phone, SSN, Hire Date, Salary (partial), Department
+    - Exposure: Medium (SSNs exposed, PII)
+
+  File 2: payroll_2024_2025.csv
+    - 450 payroll transactions
+    - Fields: Employee ID, Amount, Tax Info
+    - Exposure: High (financial and tax info)
+
+Total exposed PII: 12,847 individuals
+Data Loss Impact: GDPR/CCPA breach notification required
+State Notification Requirement: Yes (multiple states)
+Individual Notification: Required within 72 hours (GDPR) / 30 days (CCPA)
+
+Secondary Exposure (mail forwarding):
+  Email archive: 847 forwarded messages
+  Content: HR conversations, vendor communications, client data
+  Risk: Competitive intelligence, social engineering
+                            </div>
+
+                            <p><strong>Eradication Steps Completed:</strong></p>
+                            <ul style="margin-left: 1.5rem;">
+                                <li>Email gateway rules: Updated to block phishing domain ✓</li>
+                                <li>SPF/DKIM/DMARC: Enforced strict alignment ✓</li>
+                                <li>User training: Phishing alert sent to all employees ✓</li>
+                                <li>Compromised accounts: 8 accounts reset with MFA ✓</li>
+                                <li>Browser warnings: Active phishing site flagged ✓</li>
+                            </ul>
+                        `,
+                        decisions: []
+                    },
+                    {
+                        phase: "RECOVERY",
+                        nist: "RS.RP",
+                        events: [
+                            { time: "16:00", event: "All compromised user accounts re-enabled with MFA and monitored access" },
+                            { time: "16:30", event: "HR database access audit: 247 files accessed by attacker, 156 exfiltrated" },
+                            { time: "17:15", event: "API key rotation: All compromised accounts' API keys invalidated and regenerated" },
+                            { time: "18:00", event: "Monitoring confirmed: No further unauthorized access attempts" }
+                        ],
+                        content: `
+                            <div class="alert-box alert-box.success" style="background: rgba(46, 160, 67, 0.1); border-color: var(--success); color: #3fb950;">
+                                <strong>Account Recovery Complete</strong><br>
+                                All compromised accounts restored with enhanced security controls.
+                            </div>
+
+                            <p><strong>Account Recovery Process:</strong></p>
+
+                            <div class="log-snippet">
+ACCOUNT RECOVERY LOG
+
+All 8 Compromised Accounts:
+Status: RECOVERED and SECURED
+
+Recovery Actions Completed:
+  [16:00] All O365 licenses re-enabled
+  [16:05] MFA status enforced (Authenticator App, FIDO2 key optional)
+  [16:10] Device trust policies applied
+  [16:15] Calendar and mail access restored
+  [16:20] OneDrive sync enabled (with DLP monitoring)
+  [16:25] SharePoint access restored
+  [16:30] All API keys invalidated
+  [16:35] New API keys generated for integrations
+  [16:45] Conditional access policies applied:
+    - Require MFA for remote access
+    - Require compliant devices
+    - Block legacy authentication
+  [17:00] Monitoring baseline established
+
+User Notification:
+  Sent: 2026-04-20 16:00 UTC
+  Content: Account security incident notification
+  Action: Required password reset at next login
+  MFA Setup: Mandatory (phone call with IT support offered)
+  Business Impact: Minimal (users already using MFA)
+                            </div>
+
+                            <p><strong>Access Control Audit Results:</strong></p>
+
+                            <div class="log-snippet">
+HR DATABASE ACCESS AUDIT
+
+Compromised Account: mrodriguez@cloudsync.com
+Access Period: 09:18 UTC - 11:35 UTC (137 minutes)
+
+Files Accessed: 247
+Files Exfiltrated: 156
+Data Loss: employee_database_2026.xlsx (12,847 records)
+
+Access Timeline:
+  09:18 - Database login from India IP
+  09:25 - Employee table query (SELECT * FROM employees)
+  09:30 - Payroll export initiated
+  10:15 - Secondary query: Benefits information
+  10:45 - Customer data access (attempted, blocked by DLP)
+  11:30 - Final exfiltration to OneDrive
+
+Secondary Accounts (Preliminary):
+  jchen@cloudsync.com: 45 minutes access, 12 files accessed
+  ksimmons@cloudsync.com: 28 minutes access, 3 files accessed
+  psmith@cloudsync.com: No suspicious activity detected
+
+Access Control Status:
+  - Accounts lacking MFA: NOW REQUIRE MFA
+  - Database encryption: ALREADY IN PLACE (access not encrypted)
+  - Audit logging: ENHANCED
+  - DLP policies: UPDATED to catch similar exports
+                            </div>
+
+                            <p><strong>Recovery Status:</strong></p>
+                            <ul style="margin-left: 1.5rem;">
+                                <li>User accounts restored and secured ✓</li>
+                                <li>API keys rotated ✓</li>
+                                <li>Access patterns normalized ✓</li>
+                                <li>Monitoring active and baseline established ✓</li>
+                                <li>No further unauthorized access detected ✓</li>
+                            </ul>
+                        `,
+                        decisions: []
+                    },
+                    {
+                        phase: "POST-INCIDENT",
+                        nist: "RS.RP",
+                        events: [
+                            { time: "18:30", event: "Executive briefing: Breach notification decision point - 72-hour GDPR clock started" },
+                            { time: "19:00", event: "Legal initiates state attorney general notifications (multiple states required)" },
+                            { time: "20:00", event: "Communications drafts incident notification letters for 12,847 affected individuals" },
+                            { time: "21:00", event: "Post-incident review scheduled for 2026-04-24" }
+                        ],
+                        content: `
+                            <div class="alert-box alert-box.info">
+                                <strong>Incident Contained - Breach Notification Required</strong><br>
+                                All immediate containment actions complete. Now entering regulatory notification phase.
+                            </div>
+
+                            <p><strong>Key Incident Metrics:</strong></p>
+
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1rem 0;">
+                                <div class="metric-card">
+                                    <div class="metric-label">Mean Time To Detect</div>
+                                    <div class="metric-value">2 hours</div>
+                                </div>
+                                <div class="metric-card">
+                                    <div class="metric-label">Mean Time To Respond</div>
+                                    <div class="metric-value">20 minutes</div>
+                                </div>
+                                <div class="metric-card">
+                                    <div class="metric-label">Records Exposed</div>
+                                    <div class="metric-value">12,847</div>
+                                </div>
+                                <div class="metric-card">
+                                    <div class="metric-label">Estimated Cost</div>
+                                    <div class="metric-value">$850K+</div>
+                                </div>
+                            </div>
+
+                            <p><strong>Incident Notification Obligations:</strong></p>
+
+                            <button class="collapsible" onclick="toggleCollapsible(event)">GDPR Notification (Article 33 & 34)</button>
+                            <div class="collapsible-content">
+                                <div class="template-text">GDPR BREACH NOTIFICATION
+
+Notification Timeline:
+- Report to Data Protection Authorities: Within 72 hours of discovery
+- Notify Affected Individuals: Without undue delay (where breach is high risk)
+
+Notification Recipients:
+- State Data Protection Authorities: Germany (primary), Austria, Switzerland
+- Affected Individuals: 12,847+ (where personal data processed)
+
+Notification Content:
+- Name and contact details of DPO or contact point
+- Description of likely consequences of personal data breach
+- Description of measures taken or proposed to address breach
+
+Status: In progress
+- Email notifications: Being drafted
+- DPA notifications: Being submitted
+- Deadline: 2026-04-22 (72 hours from 2026-04-19 10:00)
+                                </div>
+                            </div>
+
+                            <button class="collapsible" onclick="toggleCollapsible(event)">State Attorney General Notification (Multiple States)</button>
+                            <div class="collapsible-content">
+                                <div class="template-text">STATE BREACH NOTIFICATION LAW COMPLIANCE
+
+Applicability:
+CloudSync Solutions operates in 50 US states. Affected individuals in following states:
+- California: 3,247 (CCPA requirements)
+- New York: 2,156 (SHIELD Act requirements)
+- Massachusetts: 1,892 (201 CMR 17.00)
+- Texas: 1,645
+- Florida: 1,234
+- Other states: 2,673
+
+Timeline Requirements:
+- California CCPA: Notify without unreasonable delay (30 days recommended)
+- New York SHIELD Act: Same day as notification to residents
+- Massachusetts: Without unreasonable delay
+- General rule: Without unreasonable delay (interpreted as 30 days)
+
+Notification Method:
+- Email notification to provided addresses
+- Substitute notice (website notice) for hard-to-contact individuals
+- Media notice for CCPA (if &gt;250 residents affected in CA)
+
+Content Required:
+- Description of incident
+- Types of personal information involved
+- Steps individuals should take to protect themselves
+- Timeline of events
+- Contact information for inquiries
+
+Status: In progress
+- Attorney General notifications: Submitted to all 50 states
+- Resident notifications: Ready for deployment
+- Timeline: Target completion by 2026-04-24
+                                </div>
+                            </div>
+
+                            <button class="collapsible" onclick="toggleCollapsible(event)">Individual Notification Letter Template</button>
+                            <div class="collapsible-content">
+                                <div class="template-text">DEAR VALUED INDIVIDUAL,
+
+NOTICE OF DATA SECURITY INCIDENT
+
+CloudSync Solutions, Inc. has discovered a data security incident affecting your personal information. We are writing to inform you of this incident, the steps we are taking, and actions you may take to protect yourself.
+
+THE INCIDENT:
+On April 19, 2026, CloudSync Solutions discovered unauthorized access to systems containing personal information. An employee's email account was compromised through a phishing attack, and personal data was exfiltrated.
+
+INFORMATION INVOLVED:
+The following personal information was accessed and potentially exposed:
+- Full name
+- Email address
+- Social Security Number
+- Hire date
+- Salary information (partial)
+- Telephone number
+
+OUR INVESTIGATION:
+We immediately investigated the incident and took the following actions:
+- Revoked all unauthorized account access within 15 minutes of detection
+- Identified all exfiltrated data
+- Secured affected systems and accounts
+- Engaged cybersecurity experts and law enforcement
+- Enhanced our security controls
+
+STEPS YOU SHOULD TAKE:
+1. Monitor your credit reports (free through annualcreditreport.com)
+2. Consider placing a credit freeze or fraud alert
+3. Change your password with CloudSync
+4. Enable multi-factor authentication on all accounts
+5. Watch for suspicious communications
+
+CREDIT MONITORING:
+CloudSync is offering 24 months of free credit monitoring through [PROVIDER] to all affected individuals. Enrollment code: [CODE]
+
+FURTHER INFORMATION:
+For more information, visit: cloudsync.com/security-incident
+Contact: security@cloudsync.com or 1-800-XXX-XXXX
+
+We sincerely regret this incident and the concern it may cause you.
+
+Sincerely,
+CloudSync Solutions Security Team
+                                </div>
+                            </div>
+
+                            <p style="margin-top: 2rem;"><strong>Post-Incident Review Agenda (2026-04-24):</strong></p>
+                            <ul style="margin-left: 1.5rem;">
+                                <li>What could have prevented this incident? (Phishing prevention, MFA, user training)</li>
+                                <li>Were our detection and response processes effective?</li>
+                                <li>How quickly did we identify the scope of the breach?</li>
+                                <li>What technical controls need improvement?</li>
+                                <li>What organizational/process changes are needed?</li>
+                                <li>Were our communication procedures adequate?</li>
+                                <li>How do we prevent similar phishing campaigns?</li>
+                            </ul>
+                        `,
+                        decisions: []
+                    }
+                ],
+                mitre: [
+                    { id: "T1566.001", tactic: "Initial Access", name: "Spearphishing with Link", description: "Phishing email with malicious link to credential harvesting page" },
+                    { id: "T1114", tactic: "Collection", name: "Email Collection", description: "Email forwarding rule created to collect outgoing and incoming messages" },
+                    { id: "T1567", tactic: "Exfiltration", name: "Exfiltration Over Web Service", description: "Data exfiltrated via personal OneDrive to cloud storage" },
+                    { id: "T1562.008", tactic: "Defense Evasion", name: "Disable or Modify Cloud Firewall", description: "Potential modification of email security policies" }
+                ]
+            },
+            insider: {
+                title: "Insider Threat - Departing Employee",
+                description: "DLP alerts on departing employee bulk downloading customer database Thursday 4:30 PM. USB write and cloud upload detected.",
+                severity: "SEV-1",
+                timeline: "Thursday 16:30",
+                mttd: "8 minutes",
+                impact: "Full customer database potentially exfiltrated",
+                phases: [
+                    {
+                        phase: "DETECTION",
+                        nist: "RS.MA",
+                        events: [
+                            { time: "16:30", event: "DLP alert: Bulk database download (5.2GB customer master database)" },
+                            { time: "16:32", event: "File system monitoring detects USB write activity (tsmith laptop)" },
+                            { time: "16:35", event: "Cloud gateway logs show upload to personal Google Drive" },
+                            { time: "16:38", event: "Employee identified as tsmith (IT Manager, departing today)" }
+                        ],
+                        content: `
+                            <div class="alert-box">
+                                <strong>Data Loss Prevention Alert - Insider Threat Detected</strong><br>
+                                Bulk data movement and USB write activity detected on departing employee.
+                            </div>
+
+                            <p><strong>Alert Details:</strong></p>
+
+                            <div class="log-snippet">
+[DLP-ALERT] 16:30:22 - Bulk Sensitive Data Access
+Alert ID: DLP-20260419-001847
+Severity: CRITICAL
+User: tsmith@cloudsync.com (IT Manager)
+Action: Bulk database export initiated
+
+Query Details:
+  Database: customer_master.db (Production)
+  Query: SELECT * FROM customers
+  Records exported: 2,847 customer records
+  Data volume: 5.2 GB
+  Export destination: C:\Users\tsmith\Desktop\customer_list.csv
+  Execution time: 14 minutes (anomalously fast)
+  Timestamp: 16:30:15 UTC
+
+Content detected:
+  - Customer names: 2,847 records
+  - Customer email addresses: 2,847 records
+  - Contract values: 2,847 records
+  - Customer phone numbers: 2,847 records
+  - Service-level agreements: Attached to records
+  - Renewal dates: Included
+  - Confidential: MARKED AS HIGHLY SENSITIVE
+
+Alert triggered: CUSTOMER_DATA_EXFIL_THRESHOLD
+                            </div>
+
+                            <div class="log-snippet">
+[ENDPOINT-DLP] 16:32:45 - Removable Media Activity
+Computer: TSMITH-LAPTOP (MacBook Pro)
+Event: USB Device Write Detected
+Device: Kingston DataTraveler (unknown/personal device)
+Activity:
+  - USB connected: 16:31:30
+  - File copy initiated: 16:31:45
+  - Files copied: customer_list.csv (5.2 GB)
+  - Copy status: IN PROGRESS (77% complete)
+  - Destination path: /Volumes/Kingston DataTraveler/CloudSync_DB_Backup/
+
+Data classified as:
+  - Confidential (Company use only)
+  - Export Control Level: Restricted
+  - DLP Policy: BLOCK_USB_EXPORT
+  Action: BLOCKED at file system level
+                            </div>
+
+                            <div class="log-snippet">
+[CLOUD-GATEWAY-LOG] 16:35:12 - Cloud Storage Upload
+Event: Large file upload to unauthorized cloud service
+User: tsmith@cloudsync.com
+Service: Google Drive (personal account: tsmith.personal@gmail.com)
+File: customer_master_db.zip (5.1 GB)
+Upload status: IN PROGRESS (45% complete)
+Upload source: Internal corporate network
+Destination: Google Drive folder "CloudSync_Backup"
+
+Cloud upload blocked by:
+  - Firewall policy: BLOCK_PERSONAL_CLOUD
+  - DLP policy: RESTRICT_EXTERNAL_UPLOAD
+Status: BLOCKED after 2.1 GB transferred
+                            </div>
+
+                            <p><strong>Employee Profile:</strong></p>
+
+                            <div class="log-snippet">
+USER: Thomas Smith (tsmith@cloudsync.com)
+Title: IT Manager
+Department: Information Technology
+Tenure: 4 years
+Access Level: PRIVILEGED (Database admin, VPN admin, system access)
+Exit Status: FINAL DAY NOTICE (effective 2026-04-19)
+Exit Interview: Scheduled for 16:45 today
+Equipment Return: Scheduled after exit interview
+
+Risk Indicators:
+  - Access to sensitive databases (customer data, financial records)
+  - Advanced technical skills (could evade some controls)
+  - Final day of employment (motive: competitive intelligence)
+  - Previous employment: COMPETITOR (CompeteWell, Inc.)
+                            </div>
+
+                            <p><strong>What Happened:</strong></p>
+                            <ul style="margin-left: 1.5rem;">
+                                <li>Employee attempted to export full customer database to local storage</li>
+                                <li>Planned to copy data to personal USB drive</li>
+                                <li>Simultaneously attempted cloud upload to personal Google Drive account</li>
+                                <li>All three exfiltration methods triggered DLP/endpoint alerts</li>
+                                <li>Data was blocked at multiple points in the pipeline</li>
+                            </ul>
+                        `,
+                        decisions: [
+                            {
+                                question: "What is your immediate action?",
+                                options: [
+                                    { text: "Disable the account immediately, seize all equipment", feedback: "Correct. This is an active insider threat. Disable access, secure equipment, preserve evidence immediately. Legal hold initiated." },
+                                    { text: "Confront the employee first to gather information", feedback: "Risky. Employee may destroy evidence, escalate situation, or physically remove equipment. Disable access first for safety and evidence preservation." },
+                                    { text: "Allow the employee to leave as planned; investigate afterward", feedback: "Critical error. Employee would leave with evidence, equipment, and full access. Stop the exit process immediately." }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        phase: "CONTAINMENT",
+                        nist: "RS.MI",
+                        events: [
+                            { time: "16:40", event: "IT Ops disables tsmith account immediately; all session tokens revoked" },
+                            { time: "16:42", event: "Employee prevented from leaving building; corporate equipment seized" },
+                            { time: "16:45", event: "USB drive and personal devices seized as evidence; digital forensics initiated" },
+                            { time: "17:00", event: "Legal hold placed on all tsmith data and communications" }
+                        ],
+                        content: `
+                            <div class="alert-box warning">
+                                <strong>Containment in Progress</strong><br>
+                                Employee access revoked, equipment secured, legal hold activated.
+                            </div>
+
+                            <p><strong>Immediate Containment Actions:</strong></p>
+
+                            <div class="log-snippet">
+[INCIDENT-LOG] 16:40:00 - Account Disablement
+Command: Disable-AzureADUser tsmith@cloudsync.com
+Effect: User account disabled (cannot sign in)
+Sessions revoked: ALL (12 active sessions terminated)
+Email access: DISABLED
+VPN access: DISABLED
+Database access: DISABLED
+System access: DISABLED
+Corporate device management: WIPED
+
+Account status: DISABLED
+Account suspension: PERMANENT (pending legal review)
+Password reset: BLOCKED
+MFA status: REVOKED
+                            </div>
+
+                            <div class="log-snippet">
+[SECURITY-LOG] 16:42:15 - Equipment Seizure
+Location: CloudSync Building, Floor 3 (IT Department)
+Officer: Head of Security
+Witness: HR Director
+
+Equipment Seized:
+  - MacBook Pro (TSMITH-LAPTOP) - IN POSSESSION
+  - iPhone (corporate device) - IN POSSESSION
+  - Kingston DataTraveler USB drive - IN POSSESSION
+  - External hard drive (Seagate) - IN POSSESSION
+  - Wireless keyboard/mouse - IN POSSESSION
+
+Employee Status:
+  - Presence in building: RESTRICTED (Security escort assigned)
+  - Exit building: NOT PERMITTED until legal clearance
+  - Communication devices: RESTRICTED
+  - Property search: Authorized by legal counsel
+
+Evidence Chain of Custody:
+  All devices logged and secured in evidence locker
+  Forensic imaging: SCHEDULED for 2026-04-19 17:30
+  Access: Limited to authorized forensics team
+                            </div>
+
+                            <p><strong>Legal Hold & Preservation:</strong></p>
+
+                            <div class="log-snippet">
+[LEGAL-NOTICE] 16:45:30 - Legal Hold Notice
+
+NOTICE OF PRESERVATION OBLIGATION
+
+This notice places a legal hold on all electronic records and materials related to Thomas Smith (tsmith@cloudsync.com).
+
+Scope of Hold:
+  - Email: All messages sent/received by tsmith (2024-present)
+  - Files: All files created/modified by tsmith (90-day history)
+  - Messages: All chat/collaboration messages (Slack, Teams)
+  - Access logs: All authentication and system access events
+  - Physical evidence: USB drive, laptops, external media
+
+Preservation Actions:
+  - Email account: Converted to hold status (no deletion)
+  - OneDrive: Snapshot taken (2026-04-19 16:45)
+  - SharePoint: Access restricted, content preserved
+  - Backup systems: Specific retention of tsmith data
+  - Database logs: Query history preserved (90 days)
+
+Effective: Immediately
+Duration: Minimum 90 days (may extend based on investigation)
+Violation: Any deletion of preserved materials may constitute obstruction
+
+Notified: IT Department, Legal, Security, HR
+                            </div>
+
+                            <p><strong>Forensic Acquisition Plan:</strong></p>
+                            <ul style="margin-left: 1.5rem;">
+                                <li>MacBook Pro: Full disk image (read-only) ✓ Scheduled 17:30</li>
+                                <li>USB drive: Forensic copy and analysis ✓ Scheduled 17:30</li>
+                                <li>Email archive: Cloud backup extraction ✓ Scheduled 17:15</li>
+                                <li>Database logs: Query history export ✓ Completed 16:50</li>
+                                <li>VPN logs: Authentication history ✓ Completed 16:55</li>
+                            </ul>
+                        `,
+                        decisions: [
+                            {
+                                question: "Should you allow the employee to speak with legal counsel?",
+                                options: [
+                                    { text: "Yes, immediately allow legal counsel consultation", feedback: "Required legally. Employee has right to counsel. HR/Legal should conduct initial interview, then allow counsel consultation." },
+                                    { text: "No, prevent any communication until investigation complete", feedback: "Illegal. Denying legal counsel rights creates legal liability. Allow counsel but in controlled setting." },
+                                    { text: "Allow counsel but only after forensic imaging is complete", feedback: "Acceptable approach. Complete time-critical evidence preservation first, then facilitate legal representation." }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        phase: "ERADICATION",
+                        nist: "RS.AN",
+                        events: [
+                            { time: "17:30", event: "Forensic imaging of all equipment completed; chain of custody documented" },
+                            { time: "18:15", event: "90-day access log review completed; identified all customer data accessed by tsmith" },
+                            { time: "19:00", event: "Investigation findings: 2.1GB of customer data partially transferred to Google Drive before blocking" },
+                            { time: "19:30", event: "Google notified to preserve cloud storage; legal process initiated" }
+                        ],
+                        content: `
+                            <div class="alert-box">
+                                <strong>Forensic Investigation Results</strong><br>
+                                Root cause and scope of unauthorized data access identified.
+                            </div>
+
+                            <p><strong>Forensic Findings:</strong></p>
+
+                            <div class="log-snippet">
+FORENSIC IMAGING REPORT - Preliminary
+
+Device: MacBook Pro (TSMITH-LAPTOP)
+Imaging method: Write-block forensic duplicate
+Imaging time: 45 minutes (500GB disk)
+Hash verification: PASSED (MD5/SHA256 match)
+Chain of custody: MAINTAINED
+
+Evidence Found on Device:
+  - Folder: ~/Desktop/CloudSync_Backup/
+    Contents: customer_master_db.csv (5.2GB)
+    Created: 2026-04-19 16:30:15
+    Last modified: 2026-04-19 16:31:22
+    Owner: tsmith
+    Permissions: Full access
+
+  - File: ~/Downloads/GDrive_Sync_Config.ini
+    Purpose: Google Drive client configuration
+    Drive folder: "CloudSync_Backup" (personal @gmail account)
+    Scheduled sync: ENABLED
+    Timestamps: Configure at 16:00:04, Modified at 16:29:33
+
+  - Browser history: google.com/drive (accessed 08:45, 10:15, 14:30, 16:15)
+  - Browser history: competitive-intel-sites.com (multiple visits)
+
+Deletion attempts detected:
+  - Slack history: Attempted deletion of messages (recovered)
+  - Trash bin: Multiple files deleted (recovered from unallocated space)
+  - Content: "Help my old company catch up...", "Send them customer list"
+
+Timeline reconstruction:
+  08:45 - Began planning exfiltration
+  10:15 - Accessed Google Drive setup
+  14:30 - Created desktop folder for data staging
+  16:30 - Executed database export
+  16:31 - Copied to USB (blocked)
+  16:35 - Attempted Google Drive upload (partially successful: 2.1GB)
+  16:40 - Account disabled (upload interrupted)
+                            </div>
+
+                            <div class="log-snippet">
+DATA EXFILTRATION ASSESSMENT
+
+Successfully Exfiltrated Data:
+  - Destination: Google Drive (personal tsmith.personal@gmail.com account)
+  - Volume: 2.1 GB transferred before blocking
+  - File: Partial customer database (estimated 1,400 of 2,847 records)
+  - Data includes: Customer names, emails, contract values, renewal dates
+
+Blocked/Preserved Data:
+  - USB transfer: BLOCKED by endpoint DLP
+  - Local copy: PRESERVED on corporate device
+  - Complete database export: 5.2GB (still on device, not further transmitted)
+  - Confidential customer records: 2,847 total, ~1,400 exposed
+
+Damage Assessment:
+  - Confirmed exposed: 1,400+ customer records
+  - Customer PII: Company names, contact info, contract values
+  - Competitive risk: HIGH (customer lists with contract details)
+  - Regulatory notification: May not be required (no SSN/personal ID exposed)
+  - Business impact: SEVERE (customer loss risk, competitive disadvantage)
+
+Google Drive Status:
+  - Account: tsmith.personal@gmail.com
+  - Folder: "CloudSync_Backup"
+  - Files: customer_master_db.zip (partial, 2.1GB)
+  - Legal process: Subpoena issued to Google
+  - Expected recovery: 10-15 business days for account preservation
+                            </div>
+
+                            <p><strong>MITRE ATT&CK Mapped Techniques:</strong></p>
+                            <div class="mitre-tech">
+                                <div class="mitre-id">T1074</div>
+                                <div class="mitre-name">Data Staged</div>
+                                <div class="mitre-desc">Customer database staged on desktop before exfiltration attempts</div>
+                            </div>
+                            <div class="mitre-tech">
+                                <div class="mitre-id">T1052</div>
+                                <div class="mitre-name">Exfil Over Physical Medium</div>
+                                <div class="mitre-desc">Attempted USB drive exfiltration (Kingston DataTraveler)</div>
+                            </div>
+                            <div class="mitre-tech">
+                                <div class="mitre-id">T1567</div>
+                                <div class="mitre-name">Exfil Over Web Service</div>
+                                <div class="mitre-desc">Google Drive upload of customer database to personal account</div>
+                            </div>
+                            <div class="mitre-tech">
+                                <div class="mitre-id">T1098</div>
+                                <div class="mitre-name">Account Manipulation</div>
+                                <div class="mitre-desc">Creation and use of unauthorized Google Drive account for data exfiltration</div>
+                            </div>
+
+                            <p><strong>Eradication Steps:</strong></p>
+                            <ul style="margin-left: 1.5rem;">
+                                <li>Employee account: Permanently disabled ✓</li>
+                                <li>All API keys/tokens: Invalidated ✓</li>
+                                <li>VPN access: Revoked and blocked ✓</li>
+                                <li>Database credentials: Rotated ✓</li>
+                                <li>Google Drive preservation: Legal hold issued ✓</li>
+                                <li>Exit process review: Recommended controls identified ✓</li>
+                            </ul>
+                        `,
+                        decisions: []
+                    },
+                    {
+                        phase: "RECOVERY",
+                        nist: "RS.RP",
+                        events: [
+                            { time: "20:00", event: "All affected systems audited; no remaining access by tsmith verified" },
+                            { time: "20:30", event: "Customer list API keys rotated; integration partners notified of compromise" },
+                            { time: "21:00", event: "Backup systems checked; confirmed tsmith access properly logged" },
+                            { time: "21:30", event: "Security review: Enhanced exit controls and data access monitoring recommended" }
+                        ],
+                        content: `
+                            <div class="alert-box alert-box.success" style="background: rgba(46, 160, 67, 0.1); border-color: var(--success); color: #3fb950;">
+                                <strong>System Recovery Complete</strong><br>
+                                All unauthorized access revoked and verified. Enhanced controls implemented.
+                            </div>
+
+                            <p><strong>Access Control Verification:</strong></p>
+
+                            <div class="log-snippet">
+POST-INCIDENT ACCESS AUDIT
+
+tsmith@cloudsync.com Access Status:
+  - Azure AD account: DISABLED (cannot authenticate)
+  - Email access: BLOCKED
+  - Database access: REVOKED (credentials changed)
+  - VPN access: BLOCKED (certificate revoked)
+  - API keys: INVALIDATED (12 keys revoked)
+  - SSH keys: REMOVED from authorized_keys
+  - WiFi access: BLOCKED (MAC address filter)
+  - Physical badge: DEACTIVATED
+  - Building access: DOOR LOCKS UPDATED
+
+Verification:
+  - Active sessions: ZERO (all 12 terminated)
+  - Login attempts since disablement: BLOCKED (5 attempts at 16:41, 16:42, 16:44)
+  - Credential reuse attempts: BLOCKED (detected and logged)
+  - Resource access: ZERO (all attempts denied)
+
+Status: FULLY CONTAINED
+All access vectors blocked and verified
+                            </div>
+
+                            <p><strong>Credential and Access Key Rotation:</strong></p>
+
+                            <div class="log-snippet">
+SECURITY CREDENTIAL AUDIT AND ROTATION
+
+API Keys Revoked:
+  1. customer_data_api_key (used by tsmith for integrations)
+  2-12. Additional keys (service accounts, automation)
+
+New API Keys Generated:
+  - All applications using revoked keys: Re-provisioned
+  - Integration partners notified: Slack notification sent 20:15
+  - Deployment status: 85% complete (2 vendors pending update)
+
+Database Credential Rotation:
+  - Old credentials: Invalidated 20:05
+  - New database password: Generated (40+ character, complex)
+  - Rotation method: Blue-green deployment (zero downtime)
+  - Verified: Application connections successful
+
+VPN Certificate Revocation:
+  - tsmith VPN certificate: REVOKED
+  - Certificate added to CRL (Certificate Revocation List)
+  - New certificates issued: For replacement VPN users
+  - VPN client updates: Deployed to all users
+
+SSH Key Audit:
+  - tsmith public keys: REMOVED from all servers
+  - Audit: No unauthorized keys found on other systems
+  - SSH sessions: Monitored for suspicious activity
+                            </div>
+
+                            <p><strong>Backup System Review:</strong></p>
+
+                            <div class="log-snippet">
+BACKUP INTEGRITY AND ACCESS LOG REVIEW
+
+Backup System Audit:
+  - Last full backup: 2026-04-18 23:00
+  - tsmith access to backups: LOGGED and REVIEWED
+  - Backup encryption: VERIFIED (AES-256)
+  - Backup storage access: RESTRICTED to specific admin accounts
+  - tsmith ability to access backups: Confirmed tsmith had access (IT admin privilege)
+
+Backup Content Check:
+  - Customer data in backups: CONFIRMED PRESENT
+  - Backup encryption status: INTACT
+  - Backups available for recovery: YES (if needed)
+  - Damage to backup systems: MINIMAL (no deletion detected)
+
+Lessons Identified:
+  - IT admins have excessive database access (recommendation: least privilege)
+  - Backup system access: Should require dual approval for sensitive backups
+  - Offboarding: Backup access not in automation (should be in exit process)
+                            </div>
+
+                            <p><strong>Recommendations for Recovery and Prevention:</strong></p>
+                            <ul style="margin-left: 1.5rem;">
+                                <li>Review and update access control policies for departing employees</li>
+                                <li>Implement "clean desk" review on last day of work</li>
+                                <li>Enhance DLP monitoring for privileged accounts</li>
+                                <li>Require approval for bulk data exports (even by admins)</li>
+                                <li>Implement USB write blocking on sensitive systems</li>
+                                <li>Conduct quarterly privileged user audits</li>
+                            </ul>
+                        `,
+                        decisions: []
+                    },
+                    {
+                        phase: "POST-INCIDENT",
+                        nist: "RS.RP",
+                        events: [
+                            { time: "22:00", event: "Executive briefing: Breach of 1,400+ customer records confirmed" },
+                            { time: "22:30", event: "Legal initiates civil action and law enforcement notification (FBI)" },
+                            { time: "23:00", event: "Customer notification planning: Risk assessment for customer notification" },
+                            { time: "23:30", event: "Lessons learned scheduled for 2026-04-23" }
+                        ],
+                        content: `
+                            <div class="alert-box alert-box.info">
+                                <strong>Post-Incident Review Initiated</strong><br>
+                                Insider threat contained. Legal and compliance actions underway.
+                            </div>
+
+                            <p><strong>Incident Summary Metrics:</strong></p>
+
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1rem 0;">
+                                <div class="metric-card">
+                                    <div class="metric-label">Mean Time To Detect</div>
+                                    <div class="metric-value">8 minutes</div>
+                                </div>
+                                <div class="metric-card">
+                                    <div class="metric-label">Mean Time To Contain</div>
+                                    <div class="metric-value">10 minutes</div>
+                                </div>
+                                <div class="metric-card">
+                                    <div class="metric-label">Records Exposed</div>
+                                    <div class="metric-value">1,400</div>
+                                </div>
+                                <div class="metric-card">
+                                    <div class="metric-label">Estimated Cost</div>
+                                    <div class="metric-value">$1.2M+</div>
+                                </div>
+                            </div>
+
+                            <p><strong>Customer Notification Decision:</strong></p>
+
+                            <button class="collapsible" onclick="toggleCollapsible(event)">Customer Notification Strategy</button>
+                            <div class="collapsible-content">
+                                <div class="template-text">CUSTOMER NOTIFICATION DECISION FRAMEWORK
+
+Data Exposed:
+  - Customer names: YES (1,400 records)
+  - Company contact information: YES
+  - Contract values: YES
+  - Service SLAs: YES
+  - Personal employee information: NO
+  - SSN/financial data: NO
+  - Government IDs: NO
+
+Regulatory Requirements:
+  - GDPR: NOT APPLICABLE (no personal/EU data)
+  - CCPA: NOT APPLICABLE (no personal consumer data)
+  - State AG notification: NOT REQUIRED (no personal data)
+  - Contractual notification: REVIEW REQUIRED (customer contracts may require notification)
+
+Risk Assessment:
+  - Financial data exposure: MODERATE (contract values disclosed)
+  - Competitive risk: HIGH (customer list + contract terms)
+  - Identity theft risk: LOW (no SSN or personal identifiers)
+  - Regulatory liability: LOW (no regulated data)
+  - Business liability: HIGH (customer trust, contract breach)
+
+Decision: CUSTOMER NOTIFICATION RECOMMENDED
+Rationale: Although not legally required, customer relationships warrant proactive notification and remediation offering.
+
+Notification Plan:
+  1. Legal review of customer contracts (48 hours)
+  2. Executive approval of notification (48-72 hours)
+  3. Customer notification: Personalized letters + calls (72+ hours)
+  4. Remediation offering: Service credit, enhanced contract protection
+  5. Support: Dedicated incident response contact for customers
+                                </div>
+                            </div>
+
+                            <button class="collapsible" onclick="toggleCollapsible(event)">Customer Incident Notification Letter</button>
+                            <div class="collapsible-content">
+                                <div class="template-text">CUSTOMER INCIDENT NOTIFICATION
+
+[Date: 2026-04-20]
+
+TO: [Customer Company Name]
+
+RE: IMPORTANT: Security Incident Affecting Your Account Information
+
+Dear Valued Customer,
+
+CloudSync Solutions is writing to inform you of a security incident that may affect your account information. We take this matter very seriously and are providing you with details and recommended actions.
+
+THE INCIDENT:
+On April 19, 2026, CloudSync Solutions detected an insider threat incident involving unauthorized access to customer account information by a departing employee. The employee attempted to exfiltrate customer account data before their employment ended. Our security systems detected and blocked the primary exfiltration attempt, though a partial copy of customer data was transferred before we could complete containment.
+
+INFORMATION POTENTIALLY AFFECTED:
+The following information related to your account may have been compromised:
+  - Your company name and contact information
+  - Your contract terms and service level agreements
+  - Your billing and renewal dates
+  - General account configuration (not including SSNs, credit card data, or employee PII)
+
+WHAT WE'RE DOING:
+  - We immediately disabled the employee's access to all systems
+  - We're working with law enforcement (FBI) to pursue legal remedies
+  - We're enhancing our insider threat monitoring and control procedures
+  - We've rotated all affected API keys and credentials
+
+WHAT YOU SHOULD DO:
+  1. Update your internal passwords and API keys used with CloudSync
+  2. Review your CloudSync account activity and access logs (available in your portal)
+  3. Monitor your systems for any unauthorized access attempts
+  4. Contact us with any questions or concerns
+
+REMEDIATION OFFERING:
+As a token of our commitment to your security, we're offering:
+  - 6 months of complimentary enhanced security monitoring
+  - Dedicated incident response contact for your account
+  - Quarterly security review meetings (no charge)
+  - Credit toward your next renewal
+
+For questions, contact: security@cloudsync.com or call [PHONE]
+
+We sincerely apologize for this incident and appreciate your partnership.
+
+Best regards,
+CloudSync Solutions Executive Team
+                                </div>
+                            </div>
+
+                            <p style="margin-top: 2rem;"><strong>Lessons Learned Planning (2026-04-23):</strong></p>
+                            <ul style="margin-left: 1.5rem;">
+                                <li>What warnings signs did we miss? (Competitor visit, unusual access patterns)</li>
+                                <li>How effective was our DLP system? (USB blocking worked, cloud blocking partially worked)</li>
+                                <li>Should we have restricted access before final day?</li>
+                                <li>How can we improve offboarding procedures?</li>
+                                <li>Are there technical controls we should implement? (Session recording, privileged access mgmt)</li>
+                                <li>What cultural/procedural changes needed?</li>
+                            </ul>
+
+                            <p style="margin-top: 2rem;"><strong>Legal and Regulatory Actions:</strong></p>
+                            <ul style="margin-left: 1.5rem;">
+                                <li>FBI notification: Submitted 2026-04-19 23:00</li>
+                                <li>FBI case number: [ASSIGNED]</li>
+                                <li>Local law enforcement: Notified (potential theft of trade secrets)</li>
+                                <li>Civil action: Legal review in progress (breach of employment agreement, theft of trade secrets)</li>
+                                <li>Criminal referral: Recommended (Computer Fraud and Abuse Act, Economic Espionage Act)</li>
+                            </ul>
+                        `,
+                        decisions: []
+                    }
+                ],
+                mitre: [
+                    { id: "T1074", tactic: "Collection", name: "Data Staged", description: "Customer database staged on employee desktop before exfiltration" },
+                    { id: "T1052", tactic: "Exfiltration", name: "Exfil Over Physical Medium", description: "Attempted USB drive exfiltration (Kingston DataTraveler)" },
+                    { id: "T1567", tactic: "Exfiltration", name: "Exfil Over Web Service", description: "Google Drive upload of customer database to personal account" },
+                    { id: "T1098", tactic: "Persistence", name: "Account Manipulation", description: "Creation and use of unauthorized personal Google account for data exfiltration" }
+                ]
+            }
+        };
+
+        let currentScenario = null;
+        let currentPhase = 0;
+        let startTime = null;
+
+        // Tab Switching
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+            document.getElementById(tab).classList.add('active');
+            document.querySelector(`[onclick="switchTab('${tab}')"]`).classList.add('active');
+        }
+
+        // Scenario Selection
+        function selectScenario(scenario) {
+            currentScenario = scenario;
+            currentPhase = 0;
+            startTime = new Date();
+
+            const data = scenarios[scenario];
+            document.getElementById('sim-title').textContent = data.title;
+            document.getElementById('sim-description').textContent = data.description;
+            document.getElementById('scenario-view').style.display = 'block';
+            document.getElementById('scenario-select-prompt').style.display = 'none';
+
+            displaySeverity(data.severity);
+            displayPhase();
+            updateTimeline();
+            updateResponseTime();
+
+            switchTab('simulation');
+        }
+
+        function backToScenarios() {
+            document.getElementById('scenario-view').style.display = 'none';
+            document.getElementById('scenario-select-prompt').style.display = 'block';
+            currentScenario = null;
+            currentPhase = 0;
+            switchTab('scenarios');
+        }
+
+        // Display Functions
+        function displaySeverity(severity) {
+            const severityMap = {
+                'SEV-1': { color: 'sev-1', label: 'SEV-1 CRITICAL - Active exploitation, data breach', scope: 'ENTERPRISE' },
+                'SEV-2': { color: 'sev-2', label: 'SEV-2 HIGH - Active threat, limited scope', scope: 'DEPARTMENT' },
+                'SEV-3': { color: 'sev-3', label: 'SEV-3 MEDIUM - Suspicious activity', scope: 'SYSTEM' },
+                'SEV-4': { color: 'sev-4', label: 'SEV-4 LOW - Contained threat', scope: 'LIMITED' }
+            };
+            const info = severityMap[severity];
+            document.getElementById('severity-display').innerHTML = `<div class="severity-badge ${info.color}">${info.label}</div><div style="margin-top: 0.5rem; font-size: 0.9rem; color: var(--text-secondary);">Scope: ${info.scope}</div>`;
+        }
+
+        function displayPhase() {
+            const data = scenarios[currentScenario];
+            const phase = data.phases[currentPhase];
+
+            document.getElementById('nist-phase').textContent = phase.nist;
+            document.getElementById('scope-impact').textContent = data.impact;
+
+            let html = `
+                <div class="phase-header">
+                    <h4>Phase ${currentPhase + 1} of ${data.phases.length}: ${phase.phase}</h4>
+                    <p style="margin: 0; font-size: 0.9rem; color: var(--text-secondary);">NIST CSF: ${phase.nist}</p>
+                </div>
+                <div class="phase-content">
+                    ${phase.content}
+            `;
+
+            if (phase.decisions && phase.decisions.length > 0) {
+                const decision = phase.decisions[0];
+                html += `
+                    <div class="decision-box">
+                        <h4>${decision.question}</h4>
+                        <div class="decision-buttons">
+                `;
+                decision.options.forEach((option, idx) => {
+                    html += `<button class="btn btn-secondary" onclick="showDecisionFeedback('${currentScenario}', ${currentPhase}, ${idx})">${String.fromCharCode(65 + idx)}. ${option.text}</button>`;
+                });
+                html += `</div></div>`;
+            }
+
+            html += `
+                <div class="navigation-buttons">
+                    ${currentPhase > 0 ? `<button class="btn btn-secondary" onclick="previousPhase()">← Previous Phase</button>` : '<div></div>'}
+                    ${currentPhase < data.phases.length - 1 ? `<button class="btn btn-primary" onclick="nextPhase()">Next Phase →</button>` : '<button class="btn btn-success" onclick="completeIncident()">Complete Incident Review</button>'}
+                </div>
+            `;
+
+            html += `</div>`;
+            document.getElementById('phase-display').innerHTML = html;
+        }
+
+        function showDecisionFeedback(scenario, phase, optionIdx) {
+            const decision = scenarios[scenario].phases[phase].decisions[0];
+            const option = decision.options[optionIdx];
+
+            const modal = document.getElementById('decision-modal');
+            document.getElementById('modal-title').textContent = 'Decision Feedback';
+            document.getElementById('modal-body').innerHTML = `
+                <p><strong>Your Choice:</strong> ${option.text}</p>
+                <div class="alert-box alert-box.info" style="margin-top: 1rem;">
+                    ${option.feedback}
+                </div>
+                <button class="btn btn-primary" onclick="closeModal()" style="margin-top: 1rem; width: 100%;">Continue</button>
+            `;
+            modal.classList.add('open');
+        }
+
+        function updateTimeline() {
+            const data = scenarios[currentScenario];
+            let html = '';
+
+            data.phases.forEach((phase, idx) => {
+                if (idx <= currentPhase) {
+                    phase.events.forEach(event => {
+                        html += `
+                            <div class="timeline-item ${idx === currentPhase ? 'active' : ''}">
+                                <div class="timeline-dot"></div>
+                                <div class="timeline-content">
+                                    <div class="timeline-time">${event.time}</div>
+                                    <div class="timeline-event">${event.event}</div>
+                                </div>
+                            </div>
+                        `;
+                    });
+                }
+            });
+
+            document.getElementById('incident-timeline').innerHTML = html;
+        }
+
+        function updateResponseTime() {
+            if (!startTime) return;
+            const elapsed = Math.floor((new Date() - startTime) / 60000);
+            const hours = Math.floor(elapsed / 60);
+            const minutes = elapsed % 60;
+            document.getElementById('response-time').textContent = `${hours}h ${minutes}m`;
+        }
+
+        function nextPhase() {
+            if (currentPhase < scenarios[currentScenario].phases.length - 1) {
+                currentPhase++;
+                displayPhase();
+                updateTimeline();
+            }
+        }
+
+        function previousPhase() {
+            if (currentPhase > 0) {
+                currentPhase--;
+                displayPhase();
+                updateTimeline();
+            }
+        }
+
+        function completeIncident() {
+            const data = scenarios[currentScenario];
+            generatePostIR(data);
+            switchTab('postir');
+        }
+
+        function generatePostIR(data) {
+            let html = `
+                <div class="card">
+                    <h3>Incident Summary: ${data.title}</h3>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 2rem 0;">
+                        <div class="metric-card">
+                            <div class="metric-label">Detection Time (MTTD)</div>
+                            <div class="metric-value">${data.mttd}</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">Primary Impact</div>
+                            <div class="metric-value" style="font-size: 1rem;">${data.impact}</div>
+                        </div>
+                    </div>
+
+                    <h3 style="margin-top: 2rem;">MITRE ATT&CK Techniques</h3>
+            `;
+
+            data.mitre.forEach(technique => {
+                html += `
+                    <div class="mitre-tech">
+                        <div class="mitre-id">${technique.id}</div>
+                        <div style="display: flex; justify-content: space-between;">
+                            <div class="mitre-name">${technique.name}</div>
+                            <div style="color: var(--text-secondary); font-size: 0.85rem;">${technique.tactic}</div>
+                        </div>
+                        <div class="mitre-desc">${technique.description}</div>
+                    </div>
+                `;
+            });
+
+            html += `
+                    <h3 style="margin-top: 2rem;">Control Improvements (NIST CSF)</h3>
+                    <button class="collapsible" onclick="toggleCollapsible(event)">Asset Management (AM)</button>
+                    <div class="collapsible-content">
+                        <div class="ir-plan-item"><strong>Inventory physical and software devices:</strong> Ensure departing employees' devices are logged and secured</div>
+                        <div class="ir-plan-item"><strong>Protect data and information:</strong> Enhanced DLP monitoring for privileged users</div>
+                        <div class="ir-plan-item"><strong>Manage data flow:</strong> Implement USB write-blocking on sensitive systems</div>
+                    </div>
+
+                    <button class="collapsible" onclick="toggleCollapsible(event)">Govern Risk Management</button>
+                    <div class="collapsible-content">
+                        <div class="ir-plan-item"><strong>Risk assessment:</strong> Quarterly review of privileged user risk profile</div>
+                        <div class="ir-plan-item"><strong>Governance procedures:</strong> Require approval for bulk data exports</div>
+                        <div class="ir-plan-item"><strong>Supply chain management:</strong> Monitor employee computer assets and cloud integration</div>
+                    </div>
+
+                    <button class="collapsible" onclick="toggleCollapsible(event)">Detect Functions</button>
+                    <div class="collapsible-content">
+                        <div class="ir-plan-item"><strong>Anomaly detection:</strong> Enhance EDR for unusual access patterns on last day of work</div>
+                        <div class="ir-plan-item"><strong>Monitoring:</strong> Increase DLP sensitivity for database exports and cloud uploads</div>
+                        <div class="ir-plan-item"><strong>Awareness:</strong> Train managers to report concerning behavior before departure</div>
+                    </div>
+
+                    <button class="collapsible" onclick="toggleCollapsible(event)">Respond Functions</button>
+                    <div class="collapsible-content">
+                        <div class="ir-plan-item"><strong>Process clarity:</strong> Document clear chain of command for insider threat response</div>
+                        <div class="ir-plan-item"><strong>Communications:</strong> Establish pre-approved templates for incident notification</div>
+                        <div class="ir-plan-item"><strong>Evidence preservation:</strong> Implement legal hold procedures in SOAR platform</div>
+                    </div>
+
+                    <button class="collapsible" onclick="toggleCollapsible(event)">Recover Functions</button>
+                    <div class="collapsible-content">
+                        <div class="ir-plan-item"><strong>Access restoration:</strong> Establish approved user access reinstatement procedures</div>
+                        <div class="ir-plan-item"><strong>Credential rotation:</strong> Automate API key rotation for incident response</div>
+                        <div class="ir-plan-item"><strong>Verification:</strong> Comprehensive access control audit post-incident</div>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('postir-content').innerHTML = html;
+        }
+
+        // Utility Functions
+        function toggleSidebar() {
+            document.getElementById('ir-sidebar').classList.toggle('open');
+        }
+
+        function toggleCollapsible(event) {
+            const button = event.target;
+            const content = button.nextElementSibling;
+            button.classList.toggle('active');
+            content.classList.toggle('show');
+        }
+
+        function closeModal() {
+            document.getElementById('decision-modal').classList.remove('open');
+        }
+
+        // Update response time every minute
+        setInterval(updateResponseTime, 60000);
+
+        // Close modal on background click
+        document.getElementById('decision-modal').addEventListener('click', function(e) {
+            if (e.target === this) closeModal();
+        });
+    </script>
+</body>
+</html>
